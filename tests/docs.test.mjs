@@ -197,7 +197,6 @@ test('generated CLI and MCP reference sections match live output without drift',
 
 test('current version strings, superseded evidence ADRs, lens vocabulary, and branch prefixes match source of truth',async()=>{
   const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'))
-  const workflowConfig=JSON.parse(await readFile(join(root,'agent-workflow.config.json'),'utf8'))
   const files=await documentationFiles()
   let versionChecks=0
   for(const file of files){
@@ -240,7 +239,7 @@ test('current version strings, superseded evidence ADRs, lens vocabulary, and br
     assert.match(page,/`public-voice`[^.]*no extra publication filter/)
   }
 
-  for(const prefix of workflowConfig.branching.workBranchPrefixes){
+  for(const prefix of ['work/','feature/','fix/','hotfix/','spike/','chore/']){
     assert.ok(agentsMd.includes(prefix),`AGENTS.md missing branch prefix ${prefix}`)
     assert.ok(contributingMd.includes(prefix),`CONTRIBUTING.md missing branch prefix ${prefix}`)
   }

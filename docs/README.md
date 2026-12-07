@@ -126,7 +126,7 @@ The D00–D03 evidence documents below record earlier research and experiments. 
 
 ## Contributing
 
-- [Repository map](repository-map.md): product sources, product tooling, AgentFlow-managed paths, and owner-local directories ([placement decision](decisions/agentflow-placement.md))
+- [Repository map](repository-map.md): product sources, product tooling, and owner-local directories ([placement decision](decisions/agentflow-placement.md))
 - [Development](contributing/development.md)
 - [Release process](contributing/releases.md)
 - [Status and roadmap](contributing/status-and-roadmap.md)
@@ -140,33 +140,5 @@ Compatibility entry points remain at [architecture.md](architecture.md), [linked
 
 - [Link adapter scope](decisions/link-adapter-scope.md): repair restores recorded adapters with a Workbench preview (#34); scoped deactivation and per-command flags (#33).
 - [Context packet budget](specifications/context-packet-budget.md): whole-packet cap, body-once packets, session-start sources, one selection path (#31).
-
-## AgentFlow SDLC
-
-- [AgentFlow SDLC Definition](sdlc-definition.md)
-- [Agent Workflow](agent-workflow.md)
-- [Stack Conventions](stack-conventions.md)
-- [Capabilities](capabilities.md)
-- [Delivery Release Acceptance](delivery-release-acceptance.md)
-- [Evidence Contracts](evidence-contracts.md)
-- [Intelligent Collaboration](intelligent-collaboration.md)
-- [Issue Standards](issue-standards.md)
-- [Lifecycle Boundaries](lifecycle-boundaries.md)
-- [Modular Architecture](modular-architecture.md)
-- [Reliable Delivery](reliable-delivery.md)
-- [Role Collaboration](role-collaboration.md)
-- [Run Operations](run-operations.md)
-- [Adopters Index](adopters/index.md)
-- [Adopters Profiles](adopters/profiles.md)
-- [ADR 007: Verifiable Recoverable Delivery](adr/007-verifiable-recoverable-delivery.md)
-- [ADR 009: Incremental Onboarding](adr/009-incremental-onboarding.md)
-- [Providers Index](providers/index.md)
-- [Provider Authoring](providers/authoring.md)
-- [Provider Matrix](providers/provider-matrix.md)
-- [Roles Index](roles/index.md)
-- [Roles Methods](roles/methods.md)
-- [Execution Distributions](execution-distributions.md)
-- [Product Discipline](sources/product-discipline.md)
-
 
 Optional privacy-safe [product operation telemetry](guides/telemetry.md) documents collection, opt-out and activation boundaries.

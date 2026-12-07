@@ -5,8 +5,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, posix, relative, resolve } from 'node:path'
 
 const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/(?:([A-Za-z]:))/, '$1'))
-const lock = JSON.parse(readFileSync(join(root, 'agent-framework-lock.json'), 'utf8'))
-const lockTargets = new Set(lock.entries.map(entry => entry.target))
 
 function listSourceFiles(dir) {
   const out = []
@@ -49,18 +47,13 @@ test('product modules under bin/, src/, and web/ do not import from AgentFlow pa
         const resolved = resolve(dirname(file), spec)
         const relTarget = relative(root, resolved).replace(/\\/g, '/')
         const firstSeg = relTarget.split('/')[0]
-        if (
-          forbiddenTopDirs.has(firstSeg) ||
-          lockTargets.has(relTarget) ||
-          lockTargets.has(`${relTarget}.mjs`) ||
-          lockTargets.has(`${relTarget}.js`)
-        ) {
+        if (forbiddenTopDirs.has(firstSeg)) {
           violations.push(`${relFile} -> ${spec} (${relTarget})`)
         }
       } else {
         const normalized = posix.normalize(spec).replace(/^\.\//, '')
         const firstSeg = normalized.split('/')[0]
-        if (forbiddenTopDirs.has(firstSeg) || lockTargets.has(normalized)) {
+        if (forbiddenTopDirs.has(firstSeg)) {
           violations.push(`${relFile} -> ${spec}`)
         }
       }
@@ -70,17 +63,19 @@ test('product modules under bin/, src/, and web/ do not import from AgentFlow pa
   assert.deepEqual(violations, [])
 })
 
-test('every path in package.json files is not an AgentFlow-managed target and not under lib/', () => {
+test('every path in package.json files is not under lib/ or forbidden AgentFlow directories', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.ok(Array.isArray(pkg.files) && pkg.files.length > 0)
 
+  const forbiddenTopDirs = new Set(['lib', 'adapters', 'roles', '.agentflow'])
   const violations = []
   for (const entry of pkg.files) {
     const normalized = entry.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
+    const firstSeg = normalized.split('/')[0]
     if (
       normalized === 'lib' ||
       normalized.startsWith('lib/') ||
-      lockTargets.has(normalized)
+      forbiddenTopDirs.has(firstSeg)
     ) {
       violations.push(entry)
     }

@@ -1,10 +1,12 @@
 # AgentFlow SDLC framework placement
 
-Status: Accepted (2026-11-04). Issue: #56 (parent: #46).
+Status: Superseded (2026-12-06) — previously Accepted (2026-11-04), Issue #56 (parent: #46).
+
+> **Update (2026-12-06):** AgentFlow vendoring was retired and superseded by repository-owned plain delivery. The historical decision record below is preserved for reference.
 
 ## Context and problem
 
-`lib/` (~27k LOC), `adapters/openrig/`, `manifests/`, `roles/`, `skills/agentflow-*`, the AgentFlow scripts under `scripts/`, 36 SDLC schemas under `schemas/`, and 24 SDLC pages under `docs/` belong to the vendored AgentFlow SDLC framework (`agentflow-sdlc` 1.10.0, profile `standard`), pinned in [`agent-framework-lock.json`](../../agent-framework-lock.json).
+`lib/` (~27k LOC), `adapters/openrig/`, `manifests/`, `roles/`, `skills/agentflow-*`, the AgentFlow scripts under `scripts/`, 36 SDLC schemas under `schemas/`, and 24 SDLC pages under `docs/` belong to the vendored AgentFlow SDLC framework (`agentflow-sdlc` 1.10.0, profile `standard`), pinned in `agent-framework-lock.json`.
 
 No Holoself product module (`bin/`, `src/`, `web/`) imports `lib/` or any AgentFlow path, and the product runtime has zero dependencies on the framework. Because AgentFlow paths sit at the repository root and share `docs/`, `schemas/`, `scripts/`, and `skills/` with product assets, contributors and coding agents orienting on the repository can mistake SDLC framework modules for product runtime code.
 
