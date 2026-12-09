@@ -79,6 +79,10 @@ try {
   }
   delete childEnv.NODE_TEST_CONTEXT
   const runnerFlags = ['--test']
+  // Test files spawn their own workers and CLI processes; bound aggregate load independently of CPU count.
+  if (!testArgs.some(arg => arg === '--test-concurrency' || arg.startsWith('--test-concurrency='))) {
+    runnerFlags.push('--test-concurrency=2')
+  }
   const parsedTimeout = Number.parseInt(process.env.HOLOSELF_TEST_TIMEOUT_MS ?? '', 10)
   const testTimeoutMs = Number.isInteger(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 600000
   if (supportsNodeTestTimeout() && !testArgs.some(arg => arg.startsWith('--test-timeout'))) {
