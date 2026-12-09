@@ -61,7 +61,7 @@ flowchart LR
 | Local project-bound STDIO MCP | Available; preferred per platform after native verification |
 | Overlap/conflict/stale reports | Available |
 | Legacy packet export and filesystem junction | Supported compatibility path |
-| SQLite/FTS acceleration | Planned, optional |
+| SQLite FTS5 ranking | Available when the runtime supports it; [JSON fallback](docs/guides/indexing-and-search.md#optional-fts5-engine) |
 | Embedding/vector search | Planned, optional |
 | Hosted sync or account | Not provided |
 | npm registry package | Available as [`holoself-ai`](https://www.npmjs.com/package/holoself-ai) |
@@ -189,6 +189,8 @@ Approval prints target, evidence, affected files, and proposed diff before writi
 ## Documentation
 
 - [Documentation map](docs/README.md)
+- [Product capability map](docs/capabilities.md)
+- [Product architecture views](docs/architecture/likec4/README.md)
 - [Whole-person context](docs/concepts/whole-person-context.md)
 - [Ownership](docs/concepts/ownership.md)
 - [Lenses and privacy](docs/concepts/lenses-and-privacy.md)

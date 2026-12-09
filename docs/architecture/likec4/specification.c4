@@ -1,0 +1,7 @@
+specification {
+  element person { style { shape person; color amber } }
+  element boundary { style { color gray } }
+  element component { style { color primary } }
+  element authority { style { shape storage; color green } }
+  element derived { style { shape document; color secondary } }
+}

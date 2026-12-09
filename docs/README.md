@@ -24,6 +24,8 @@ Install `holoself-ai` from npm to use the `holoself` package bin on `PATH`. `nod
 
 ## Concepts
 
+- [Product capability map](capabilities.md)
+- [Product architecture views](architecture/likec4/README.md)
 - [Whole-person context](concepts/whole-person-context.md)
 - [Ownership](concepts/ownership.md)
 - [Lenses and privacy](concepts/lenses-and-privacy.md)
@@ -131,6 +133,7 @@ The D00–D03 evidence documents below record earlier research and experiments. 
 - [Release process](contributing/releases.md)
 - [Status and roadmap](contributing/status-and-roadmap.md)
 - [Backlog format and example](backlog/README.md)
+- [Product capability map and architecture backlog](backlog/2026-12-09-product-capability-map.md)
 
 Compatibility entry points remain at [architecture.md](architecture.md), [linked-ecosystem.md](linked-ecosystem.md), [migration.md](migration.md), [ownership.md](ownership.md), and [usage.md](usage.md).
 

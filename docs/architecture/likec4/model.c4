@@ -1,0 +1,76 @@
+model {
+  owner = person "Owner" {
+    description "Chooses access and reviews durable changes."
+    link ../../concepts/ownership.md
+  }
+  canonicalSelf = authority "Canonical self" {
+    description "Approved Markdown, lens definitions, and read grants. Private and owner-controlled."
+    metadata { capabilities "CAP-01.01 CAP-02.01 CAP-02.02" }
+    link ../../architecture.md
+  }
+  project = boundary "Independent project" {
+    description "Owns execution artifacts and project-local operational state."
+    artifacts = authority "Project artifacts" {
+      description "Domain evidence remains project-owned."
+      link ../../concepts/ownership.md
+    }
+    proposals = derived "Pending proposals" {
+      description "Contained evidence and suggested changes; not approved canonical knowledge."
+      metadata { capabilities "CAP-04.01" }
+      link ../../concepts/proposal-review.md
+    }
+  }
+  client = component "AI client" {
+    description "Consumes permitted context; runs project work independently of Holoself."
+    link ../../guides/runtime-adapters.md
+  }
+  holoself = boundary "Holoself local runtime" {
+    description "Interfaces share domain rules. No hosted control plane or silent self updates."
+    interfaces = component "CLI and Workbench" {
+      description "Owner-facing setup, inspection, context, and explicit review."
+      metadata { capabilities "CAP-05.02 CAP-04.02" }
+      link ../../workbench/index.md
+    }
+    mcp = component "STDIO MCP" {
+      description "Bounded retrieval and proposal tools. No approval or canonical write tool."
+      metadata { capabilities "CAP-05.01.01" }
+      link ../../decisions/local-mcp-architecture.md
+    }
+    resolver = component "Context resolver" {
+      description "Applies link grants, lens, privacy, lifecycle, task relevance, and budget."
+      metadata { capabilities "CAP-02 CAP-03.01" }
+      link ../../architecture.md#root-detection-and-loading-order
+    }
+    index = derived "Local search index" {
+      description "Rebuildable self-only catalog; optional runtime-supported FTS5. Never canonical."
+      metadata { capabilities "CAP-03.02.01 CAP-03.02.02" }
+      link ../../guides/indexing-and-search.md
+    }
+    review = component "Proposal review" {
+      description "Checks the preview, applies an explicit decision, and records provenance and receipts."
+      metadata { capabilities "CAP-04.02" }
+      link ../../concepts/proposal-review.md
+    }
+  }
+  packet = derived "Bounded context result" {
+    description "Packet or tool result with permitted sources, restrictions, and receipt."
+    metadata { capabilities "CAP-03.01 CAP-05.01.01 CAP-05.01.02" }
+    link ../../concepts/context-efficiency.md
+  }
+
+  owner -> holoself.interfaces "Select and review"
+  holoself.interfaces -> holoself.resolver "Request context"
+  client -> holoself.mcp "Call bounded tools"
+  holoself.mcp -> holoself.resolver "Request context"
+  canonicalSelf -> holoself.resolver "Approved sources and grants"
+  canonicalSelf -> holoself.index "Rebuild derived catalog"
+  holoself.index -> holoself.resolver "Candidates for policy checks"
+  holoself.resolver -> packet "Filter and bound"
+  packet -> client "Deliver permitted context"
+  client -> project.artifacts "Perform project work"
+  holoself.mcp -> project.proposals "Create pending proposal"
+  project.artifacts -> project.proposals "Contained evidence"
+  holoself.interfaces -> holoself.review "Explicit review decision"
+  project.proposals -> holoself.review "Preview proposed changes"
+  holoself.review -> canonicalSelf "Apply approved changes"
+}
