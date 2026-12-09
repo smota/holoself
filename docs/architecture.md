@@ -1,5 +1,7 @@
 # Holoself architecture
 
+See the [three-level product capability map](capabilities.md) for available and planned outcomes, and [LikeC4 views](architecture/likec4/README.md) for the current interface, context, and review boundaries.
+
 ## Architecture at a glance
 
 Holoself separates authority from delivery. Canonical self Markdown is the durable authority for approved reusable personal knowledge. Independent projects remain authoritative for their own work. A project metadata link grants read scope; it does not transfer ownership or grant write access. Lenses, lifecycle state, task relevance, and privacy policy narrow what a consumer receives. Project discoveries return only as pending proposals, and a human review is required before canonical self changes.

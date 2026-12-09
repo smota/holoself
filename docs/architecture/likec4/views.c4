@@ -1,0 +1,20 @@
+views {
+  view index {
+    title "Local interfaces"
+    description "Owner interfaces and an AI client reach the same context rules. MCP has no canonical approval route."
+    include owner, client, holoself.interfaces, holoself.mcp, holoself.resolver
+    autoLayout LeftRight
+  }
+  view context {
+    title "Bounded context"
+    description "Canonical sources and grants produce filtered context; the local index is only a derived aid."
+    include canonicalSelf, holoself.index, holoself.resolver, packet, client
+    autoLayout LeftRight
+  }
+  view review {
+    title "Reviewed change"
+    description "Project evidence remains pending until an owner review applies approved changes to canonical self."
+    include owner, holoself.interfaces, holoself.review, project.artifacts, project.proposals, canonicalSelf
+    autoLayout LeftRight
+  }
+}

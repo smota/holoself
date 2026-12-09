@@ -10,6 +10,7 @@ Current version: 0.12.1. Install the npm package as `holoself-ai`, or run the pr
 - JSON and packet adapters
 - Proposal approval/reject/defer lifecycle
 - Deterministic local index and search
+- Optional local SQLite FTS5 ranking when the runtime supports it ([engine details](../guides/indexing-and-search.md#optional-fts5-engine))
 - Non-mutating overlap/conflict/stale reports
 - Migration, packet export, and legacy live mount
 - Project-bound local STDIO MCP with seven bounded tools and collision-aware client configuration
@@ -20,7 +21,6 @@ Current version: 0.12.1. Install the npm package as `holoself-ai`, or run the pr
 - Expand validation and integration fixtures
 - Complete the remaining native MCP retrieval and failure-path matrix before considering MCP the cross-platform default
 - Add documentation-derived CLI checks
-- Add optional SQLite/FTS acceleration
 - Improve field-level privacy authoring
 
 ## Later/optional
