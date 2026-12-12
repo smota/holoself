@@ -9,6 +9,60 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const runner = join(root, 'scripts', 'run-tests.mjs')
 
+test('run-tests.mjs bounds concurrent files by default and honors both CLI override forms', () => {
+  const sandbox = mkdtempSync(join(os.tmpdir(), 'holoself-runner-concurrency-'))
+  try {
+    const fixtures = Array.from({ length: 4 }, (_, id) => {
+      const path = join(sandbox, `concurrency-${id}.fixture.mjs`)
+      writeFileSync(path, `
+        import test from 'node:test'
+        import assert from 'node:assert/strict'
+        import { readdirSync, writeFileSync } from 'node:fs'
+        import { join } from 'node:path'
+        import { setTimeout as sleep } from 'node:timers/promises'
+        test('synthetic file ${id}', { timeout: 10000 }, async () => {
+          const dir = process.env.HOLOSELF_CONCURRENCY_REPORT
+          const start = Date.now()
+          writeFileSync(join(dir, '${id}.started'), '')
+          // Keep the first wave alive until every expected slot has actually started.
+          while (readdirSync(dir).filter(name => name.endsWith('.started')).length < Number(process.env.HOLOSELF_EXPECTED_CONCURRENCY)) {
+            assert.ok(Date.now() - start < 5000, 'expected file concurrency was not reached')
+            await sleep(10)
+          }
+          await sleep(200)
+          writeFileSync(join(dir, '${id}.json'), JSON.stringify({ start, end: Date.now() }))
+        })
+      `)
+      return path
+    })
+    for (const [name, flags, expected] of [
+      ['default', [], 2],
+      ['joined override', ['--test-concurrency=1'], 1],
+      ['split override', ['--test-concurrency', '3'], 3]
+    ]) {
+      const report = join(sandbox, name)
+      mkdirSync(report)
+      const env = { ...process.env, HOLOSELF_CONCURRENCY_REPORT: report, HOLOSELF_EXPECTED_CONCURRENCY: String(expected) }
+      delete env.NODE_TEST_CONTEXT
+      delete env.HOLOSELF_KEEP_TEST_TMP
+      const result = spawnSync(process.execPath, [runner, ...flags, ...fixtures], { cwd: root, env, encoding: 'utf8', windowsHide: true })
+      assert.equal(result.status, 0, `${name}: ${result.stderr || result.stdout}`)
+      const events = fixtures.flatMap((_, id) => {
+        const { start, end } = JSON.parse(readFileSync(join(report, `${id}.json`), 'utf8'))
+        return [[start, 1], [end, -1]]
+      }).sort(([timeA, deltaA], [timeB, deltaB]) => timeA - timeB || deltaA - deltaB)
+      let active = 0, peak = 0
+      for (const [, delta] of events) {
+        active += delta
+        peak = Math.max(peak, active)
+      }
+      assert.equal(peak, expected, `${name}: observed simultaneous test files`)
+    }
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true })
+  }
+})
+
 test('run-tests.mjs isolates TMPDIR/TMP/TEMP per run, removes the run root afterwards, and propagates exit codes', () => {
   const sandbox = mkdtempSync(join(os.tmpdir(), 'holoself-runner-sandbox-'))
   try {
