@@ -4,7 +4,7 @@
 import './helpers/isolated-config.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { withOwnedChild } from './helpers/owned-child.mjs'
 import { chmod, link as hardlink, lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -71,9 +71,10 @@ function pooled(project, poolOptions = {}, sessionOptions = {}) {
   }
   return { pool, accept, lines, output, send, call, cancel, byId, show, data, errorOf, close: () => pool.close() }
 }
-async function until(predicate, timeoutMs = 20000) {
+async function until(predicate, timeoutMs = 20000, signal) {
   const end = Date.now() + timeoutMs
   while (!predicate()) {
+    signal?.throwIfAborted()
     if (Date.now() > end) throw new Error('condition not reached in time')
     await sleep(5)
   }
@@ -89,10 +90,9 @@ test('server limits default to 60 s and two workers and ignore invalid overrides
   assert.deepEqual(mcpServerLimits({ HOLOSELF_MCP_TOOL_TIMEOUT_MS: 'soon', HOLOSELF_MCP_CONCURRENCY: '99', HOLOSELF_MCP_MAX_PENDING: '0', HOLOSELF_MCP_WORKER_HEAP_MB: '1', HOLOSELF_MCP_WRITE_TIMEOUT_MS: '-5' }), defaults)
 })
 
-test('spawned server answers ping within 100 ms while a large context call runs, then drains at EOF', { timeout: 120000 }, async () => {
+test('spawned server answers ping within 100 ms while a large context call runs, then drains at EOF', { timeout: 120000 }, async t => {
   const { base, project } = await fixture({ docs: 2000 })
-  try {
-    const child = spawn(process.execPath, [bin, 'mcp', '--project', project], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+  await withOwnedChild(t, [bin, 'mcp', '--project', project], async (child, waitForExit) => {
     let stdout = '',
       stderr = ''
     const seen = new Map()
@@ -104,29 +104,26 @@ test('spawned server answers ping within 100 ms while a large context call runs,
       }
     })
     child.stderr.on('data', chunk => (stderr += chunk))
-    const exited = new Promise(done => child.on('close', code => done(code)))
     const send = message => child.stdin.write(`${JSON.stringify(message)}\n`)
     send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })
-    await until(() => seen.has(1))
+    await until(() => seen.has(1), 20000, t.signal)
     send({ jsonrpc: '2.0', method: 'notifications/initialized' })
     send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'holoself_context', arguments: { task: 'refactoring architecture delivery', budget: 'deep' } } })
     await sleep(30)
     const pingSent = performance.now()
     send({ jsonrpc: '2.0', id: 3, method: 'ping' })
-    await until(() => seen.has(3))
+    await until(() => seen.has(3), 20000, t.signal)
     const pingMs = seen.get(3).at - pingSent
     assert.ok(pingMs < 100, `ping took ${pingMs.toFixed(1)} ms`)
     assert.equal(seen.has(2), false, 'the context call should still be running when ping is answered')
     assert.deepEqual(seen.get(3).message.result, {})
     child.stdin.end()
-    assert.equal(await exited, 0)
+    assert.equal(await waitForExit(90000), 0)
     assert.equal(stderr, '')
     const lines = stdout.trim().split('\n').map(line => JSON.parse(line))
     assert.deepEqual(lines.map(line => line.id), [1, 3, 2])
     assert.equal(lines[2].result.structuredContent.data.status, 'complete')
-  } finally {
-    await rm(base, { recursive: true, force: true })
-  }
+  }, { cleanup: () => rm(base, { recursive: true, force: true }) })
 })
 
 test('out-of-order completion maps each response to its request id', { timeout: 60000 }, async () => {
@@ -386,29 +383,25 @@ test('a burst of cancellations spawns no worker per message', { timeout: 60000 }
   }
 })
 
-test('spawned server exits promptly after a burst of calls and cancellations', { timeout: 60000 }, async () => {
+test('spawned server exits promptly after a burst of calls and cancellations', { timeout: 60000 }, async t => {
   const { base, project } = await fixture()
-  try {
+  const started = Date.now()
+  await withOwnedChild(t, [bin, 'mcp', '--project', project], async (child, waitForExit) => {
     const lines = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } }]
     for (let id = 2; id < 202; id++) lines.push({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'holoself_search', arguments: { query: `burst ${id}` } } })
     for (let id = 2; id < 202; id++) lines.push({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: id } })
-    const started = Date.now()
-    const child = spawn(process.execPath, [bin, 'mcp', '--project', project], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     let stdout = '',
       stderr = ''
     child.stdout.on('data', chunk => (stdout += chunk))
     child.stderr.on('data', chunk => (stderr += chunk))
-    const exited = new Promise(done => child.on('close', code => done(code)))
     child.stdin.end(lines.map(line => JSON.stringify(line)).join('\n') + '\n')
-    assert.equal(await exited, 0)
+    assert.equal(await waitForExit(), 0)
     assert.ok(Date.now() - started < 20000, `exit took ${Date.now() - started} ms`)
     assert.equal(stderr, '')
     const out = stdout.trim().split('\n').map(line => JSON.parse(line))
     assert.equal(out[0].id, 1)
     assert.ok(out.every(line => line.jsonrpc === '2.0' && (line.id === 1 || line.result?.structuredContent)))
-  } finally {
-    await rm(base, { recursive: true, force: true })
-  }
+  }, { cleanup: () => rm(base, { recursive: true, force: true }) })
 })
 
 test('calls beyond the pending limit are refused with SERVER_BUSY', { timeout: 60000 }, async () => {
