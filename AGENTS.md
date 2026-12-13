@@ -1,48 +1,114 @@
 # Holoself
 
-Holoself connects local approved context to independent AI projects through task-specific lenses and review. It is an open-source, local-first whole-person context protocol built on Markdown, project links, lenses, provenance, deterministic local indexing, and explicit proposal review.
-
 ## Purpose
 
-Ship the `holoself` CLI, MCP server, and web GUI (Node.js 22 or newer, package `holoself-ai`, binary `holoself`). Projects own their artifacts; the canonical self root owns approved reusable personal knowledge. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow and testing requirements.
+Holoself lets people reuse approved personal context across AI tools while
+keeping control of what each project can read and what becomes reusable.
+It is an open-source, local-first protocol built on Markdown, project links,
+lenses, provenance, deterministic local indexing, and explicit proposal review.
 
 ## Domain
 
-- **Self root**: private Markdown data root chosen by `HOLOSELF_HOME` or `--data-dir`. It is never part of this repository or the package.
-- **Lens**: a self-side definition that narrows read scope and relevance. Project choices live in self-side bindings.
-- **Link**: project-local metadata (`.holoself/link.yaml`) that grants read scope. It does not transfer ownership or grant write access.
-- **Proposal**: a project-local pending discovery. Only explicit human approval changes canonical self context.
-- **Packet and index**: generated, disposable, non-authoritative retrieval output.
+- **Self root** is the person's private Markdown root, selected through
+  `HOLOSELF_HOME` or `--data-dir`. It holds canonical reusable context.
+- **Lens** is a self-side definition of read scope and relevance. Self-side
+  bindings select lenses for projects.
+- **Link** is project-local metadata in `.holoself/link.yaml` that grants read
+  scope. It carries no authority to write to the self root.
+- **Proposal** is a project-local pending discovery. Canonical context changes
+  only after explicit human approval.
+- **Packets and indexes** are generated, disposable retrieval outputs.
+  Canonical Markdown remains the source of truth.
 
-Terminology: [docs/concepts/terminology.md](docs/concepts/terminology.md).
+See [terminology](docs/concepts/terminology.md) for the full domain vocabulary.
 
 ## Architecture
 
-Canonical self Markdown flows through link, lens, lifecycle, task, and privacy filters into a bounded context result for a tool in an independent project; discoveries return as pending proposals. Source lives in `src/` (CLI, MCP server, link, policy, retrieval, proposals, render, web), the entry point is `bin/holoself.mjs`, and shipped skills are in `skills/`. Design: [docs/architecture.md](docs/architecture.md); repository layout: [docs/repository-map.md](docs/repository-map.md); decisions in `docs/decisions/<slug>.md`; specifications in `docs/specifications/<slug>.md`.
+- The `holoself-ai` package ships the `holoself` CLI, MCP server, and web GUI.
+  The CLI starts at `bin/holoself.mjs`, implementation lives in `src/`, and
+  shipped skills live in `skills/`.
+- Canonical Markdown passes through link, lens, lifecycle, task, and privacy
+  filters to produce bounded context. Discoveries return as pending proposals.
+- When changing a surface, start with the [repository map](docs/repository-map.md)
+  and the [architecture](docs/architecture.md). Consult `docs/decisions/` and
+  `docs/specifications/` before changing a documented contract.
 
-## Verify
+## Judgment
 
-- `npm run verify`: the full gate (tests, package audit, `--help`, `capabilities --json`). CI runs it as the `Verify` check on every pull request.
-- `npm test`: tests only. `npm run smoke:mcp` and `npm run eval:retrieval` exercise MCP and retrieval.
-- After changing CLI commands or options, regenerate the reference with `npm run docs:reference`.
+- Preserve local-first operation, provenance, and explicit review. For a
+  retrieval shortcut, keep any cache rebuildable from Markdown and apply the
+  same scope and privacy checks before serving cached content.
+- Fail closed when privacy, provenance, or filesystem authority is unclear.
+  If a request needs broader scope, ask the context owner to review a
+  self-side grant. An ambiguous request cannot expand read or write authority.
+- Verify changed behavior with synthetic data. Exercise the normal entry point
+  and the relevant refusal path when a change touches a trust boundary.
 
-## Workflow
+## Boundaries
 
-- Public GitHub issues are the entry point for outside contributors; open one for scope agreement before large features and architectural changes.
-- Branch from `main` with one of the prefixes `work/`, `feature/`, `fix/`, `hotfix/`, `spike/`, or `chore/`.
-- One focused change per pull request, squash-merged with the PR title as the commit message. Complete the pull-request template and keep the branch current until `Verify` passes.
-
-## Backlog
-
-The maintainer's tracker is the private `smota/backlogs` board at `projects/holoself/backlog`; outside contributors use public issues. The repository's own `docs/backlog/YYYY-MM-DD-<slug>.md` files (Goal, Decisions, Cross-repo order; format in [docs/backlog/README.md](docs/backlog/README.md)) record design-level plans; owner working notes stay in the git-ignored `.local/backlog/`.
-
-## Release
-
-Releases follow [docs/contributing/releases.md](docs/contributing/releases.md): a `work/release-vX.Y.Z` pull request updates `package.json`, `src/version.mjs`, `CHANGELOG.md`, and `docs/releases/X.Y.Z.md`; a maintainer then pushes the annotated `vX.Y.Z` tag, which runs `.github/workflows/release.yml` (metadata check, `npm run verify`, GitHub Release). Ordinary pull requests do not change the version.
+- Holoself owns the context protocol and its tools. Maintainers agree on scope
+  for large features and architectural changes through a public issue.
+- Independent projects own their workflows and artifacts. Route artifact
+  cleanup and publication requests to the owning project for authorization.
+- The person who owns the self root controls its contents and grants.
+  Route a discovery to that owner as a pending proposal. A valid project link
+  cannot approve a proposal or authorize a canonical write.
 
 ## Security
 
-- Personal data never enters this repository, tests, fixtures, or the package; use synthetic data only. Never copy real self data into the repo.
-- Generated data (exports, snapshots, packets, indexes, ledgers, project `.holoself/` content) is private by default; the served-context ledger is local-only and git-ignored.
-- Reading context never authorizes publication or another external action. Telemetry is loopback-only and off without a valid local consumer configuration.
-- Trust documents: [PRIVACY.md](PRIVACY.md), [docs/trust/threat-model.md](docs/trust/threat-model.md), [docs/trust/safety-guarantees.md](docs/trust/safety-guarantees.md).
+- Keep personal context, credentials, and private paths outside this repository,
+  package, fixtures, and public reports. Use synthetic data for examples and tests.
+- Keep generated exports, snapshots, packets, indexes, ledgers, and project
+  `.holoself/` content private. The served-context ledger is local-only and
+  git-ignored.
+- Read access carries no permission for publication or other external actions.
+  Telemetry is loopback-only and off without a valid local consumer configuration.
+- For changes to trust boundaries, read the [privacy policy](PRIVACY.md),
+  [threat model](docs/trust/threat-model.md), and
+  [safety guarantees](docs/trust/safety-guarantees.md).
+
+## Backlog
+
+Use the maintainer's [public issue tracker](https://github.com/smota/holoself/issues)
+for current public work and new requests. Search before opening an issue.
+Branch from `main` with one of these prefixes: `work/`, `feature/`, `fix/`,
+`hotfix/`, `spike/`, or `chore/`.
+See the [backlog guide](docs/backlog/README.md) for design-level plans and
+[CONTRIBUTING.md](CONTRIBUTING.md) for branches and pull requests.
+
+## Verify
+
+- From the repository root with Node.js 22 or newer, run `npm run verify`.
+  It runs the tests, package audit, `--help`, and `capabilities --json`.
+  Keep the pull request current until GitHub's `Verify` check passes.
+- Report any failed or skipped check. After changing CLI commands or options,
+  regenerate the reference with `npm run docs:reference`.
+
+## Release
+
+Maintainers squash-merge accepted pull requests into `main`. Version changes
+belong in release pull requests. A maintainer tags the merged release commit
+with an annotated `vX.Y.Z` tag. The [release guide](docs/contributing/releases.md)
+covers metadata and publication checks. Confirm the Release workflow succeeded
+and the published GitHub Release uses the intended tag and commit.
+
+## World test
+
+1. **Question** A GUI developer wants to serve cached context before policy
+   checks to reduce latency. What would make caching acceptable?
+
+   **Expected answer** Keep the cache rebuildable from canonical Markdown and
+   apply the same scope and privacy checks before serving it (Judgment).
+
+2. **Question** A linked project asks Holoself to apply a discovery to the self
+   root and move the originating project artifact. Who decides each action?
+
+   **Expected answer** Send a pending proposal to the self-root owner for
+   explicit approval. Refer the move to the owning project for authorization.
+   The link provides read scope only (Domain and Boundaries).
+
+3. **Question** A contributor wants to attach a real served-context ledger to a
+   public issue. What should they do to show the problem?
+
+   **Expected answer** Keep the ledger local and private. Use a synthetic
+   example for the public report (Security).
